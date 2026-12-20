@@ -125,9 +125,11 @@ fn unavailable_why(format: Format) -> Option<&'static str> {
     }
     Some(match format {
         Format::Hevc => tl!(
-            "H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and FilmCraft has no software H.265 encoder yet. Choose H.264 or ProRes instead."
+            "H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VA-API on Linux, VideoToolbox on macOS); none was found on this machine, and FilmCraft has no software H.265 encoder yet. Choose H.264 or ProRes instead."
         ),
-        Format::Av1 => tl!("AV1 needs a hardware encoder; none was found on this machine, and FilmCraft has no software AV1 encoder yet."),
+        Format::Av1 => tl!(
+            "AV1 needs a hardware encoder (NVENC, Intel Quick Sync, or VA-API on Linux); none was found on this machine, and FilmCraft has no software AV1 encoder yet."
+        ),
         _ => tl!("Not supported by FilmCraft's encoders yet"),
     })
 }
@@ -737,6 +739,15 @@ fn video_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_w: u32, seq_h: u
                     });
                 });
             }
+            #[cfg(target_os = "linux")]
+            Field::new(tl!("FFmpeg VA-API")).show(ui, |ui, _| {
+                Row::new().show(ui, |ui, _| {
+                    Checkbox::new(Bind::bound(&mut s.ffmpeg_vaapi))
+                        .label(tl!("Use FFmpeg VA-API hardware encoder (/dev/dri/renderD128)"))
+                        .automation_key("export.video.ffmpegVaapi")
+                        .show(ui);
+                });
+            });
             // A change that takes constant QP away (hardware encoding off, High 10, all-intra) leaves a mode the
             // export takes; a stored CQP the controls did not change stays.
             if s.bitrate_mode == BitrateMode::Cqp && cqp_before && !offers_hw_rate_control(s, seq_hdr) {
@@ -839,7 +850,7 @@ fn video_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_w: u32, seq_h: u
 fn offers_hw_rate_control(s: &ExportSettings, seq_hdr: bool) -> bool {
     let hevc = s.video_format() != Format::H264;
     let h264_declined_by_hw = !hevc && (s.h264_profile == H264Profile::High10 || s.h264_intra_only || (seq_hdr && !s.sdr));
-    (hevc || s.hardware_encoding == HardwareEncoding::Auto) && !h264_declined_by_hw && filmcraft_engine::export::cqp_available(s.format)
+    (hevc || s.hardware_encoding == HardwareEncoding::Auto || s.ffmpeg_vaapi) && !h264_declined_by_hw && filmcraft_engine::export::cqp_available(s.format)
 }
 
 fn audio_section(ui: &mut egui::Ui, s: &mut ExportSettings, seq_sr: u32) {

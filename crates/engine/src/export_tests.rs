@@ -1578,6 +1578,40 @@ fn hardware_encoding_is_off_unless_asked_for() {
     assert_eq!(old.hardware_encoding, Off);
 }
 
+#[test]
+fn ffmpeg_vaapi_and_device_round_trip_and_override() {
+    let s = demo();
+    let parse = |p: Value| crate::export_tools::settings_from_params(&s, &p, "file.exportMedia").map(|(_, st)| (st.ffmpeg_vaapi, st.vaapi_device));
+
+    assert_eq!(parse(json!({"path": "x.mp4"})).unwrap(), (false, None));
+    assert_eq!(parse(json!({"path": "x.mp4", "ffmpegVaapi": true})).unwrap(), (true, None));
+    assert_eq!(
+        parse(json!({"path": "x.mp4", "ffmpegVaapi": true, "vaapiDevice": " /dev/dri/renderD129 "})).unwrap(),
+        (true, Some("/dev/dri/renderD129".into()))
+    );
+    assert_eq!(parse(json!({"path": "x.mp4", "vaapiDevice": "   "})).unwrap(), (false, None));
+    assert_eq!(
+        parse(json!({"path": "x.mp4", "settings": {"ffmpegVaapi": true, "vaapiDevice": "/dev/dri/renderD128"}})).unwrap(),
+        (true, Some("/dev/dri/renderD128".into()))
+    );
+
+    let rt: filmcraft_export::ExportSettings = serde_json::from_value(json!({
+        "format": "av1",
+        "ffmpegVaapi": true,
+        "vaapiDevice": "/dev/dri/renderD128"
+    }))
+    .unwrap();
+    assert!(rt.ffmpeg_vaapi);
+    assert_eq!(rt.vaapi_device.as_deref(), Some("/dev/dri/renderD128"));
+    let serialized = serde_json::to_value(&rt).unwrap();
+    assert_eq!(serialized["ffmpegVaapi"], json!(true));
+    assert_eq!(serialized["vaapiDevice"], json!("/dev/dri/renderD128"));
+
+    let default_serialized = serde_json::to_value(filmcraft_export::ExportSettings::default()).unwrap();
+    assert_eq!(default_serialized["ffmpegVaapi"], json!(false));
+    assert!(default_serialized.get("vaapiDevice").is_none());
+}
+
 /// A `bitrateKbps` in `settings` is the bitrate, as the flat `bitrateKbps` is, also over a preset
 /// whose bitrate adapts to the frame size (every Match Source preset).
 #[test]

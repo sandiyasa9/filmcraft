@@ -295,6 +295,12 @@ fn apply_flat_overrides(settings: &mut ExportSettings, p: &Value, cmd: &str) -> 
     if let Some(v) = p.get("hardwareEncoding") {
         settings.hardware_encoding = parse_hardware_encoding(v, cmd)?;
     }
+    if let Some(v) = bool_p(p, "ffmpegVaapi") {
+        settings.ffmpeg_vaapi = v;
+    }
+    if let Some(v) = str_p(p, "vaapiDevice") {
+        settings.vaapi_device = (!v.trim().is_empty()).then(|| v.trim().to_string());
+    }
     if let Some(v) = p.get("gpuRendering") {
         settings.gpu_rendering = parse_gpu_rendering(v, cmd)?;
     }

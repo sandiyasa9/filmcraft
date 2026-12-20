@@ -80,11 +80,11 @@ SUBCOMMANDS
   inspect [project|sequence]    project tree or active sequence as JSON (default: both)
   import <file>...              import media or FilmCraft projects into the current project
   export <out> [--preset name] [--format f] [--range r] [--start s --end s] [--settings json]
-         [--gpu-rendering auto|off]
+         [--gpu-rendering auto|off] [--ffmpeg-vaapi]
          [--scale f] [--quality 0-100] [--no-audio] [--queue] [--allow-offline]
                                 export the active sequence and wait for it to finish: with an
                                 export preset (`export --list-presets`; built-in or the user's), or
-                                a format (h264|hevc|prores|dnxhr|apv|mjpeg|uncompressed|mxf-op1a|mxf-opatom|png|tiff|bmp|gif|wav|aiff|aac|mp3, guessed
+                                a format (h264|hevc|av1|prores|dnxhr|apv|mjpeg|uncompressed|mxf-op1a|mxf-opatom|png|tiff|bmp|gif|wav|aiff|aac|mp3, guessed
                                 from the extension); --range entire|inOut|workArea, or a custom
                                 range in seconds; --settings is ExportSettings JSON merged over the
                                 preset; --scale renders at a fraction of the frame size (0.5 =
@@ -611,6 +611,9 @@ async fn cli_export(a: &Args) {
     }
     if let Some(v) = a.opt("--gpu-rendering") {
         p["gpuRendering"] = json!(v); // off | auto (validated by the export command)
+    }
+    if a.flag("--ffmpeg-vaapi") {
+        p["ffmpegVaapi"] = json!(true);
     }
     let mut b = Backend::open(a);
     let t0 = std::time::Instant::now();

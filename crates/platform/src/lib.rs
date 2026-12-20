@@ -44,6 +44,8 @@ pub mod display_color;
 #[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 mod driver_order;
+#[cfg(target_os = "linux")]
+pub mod ffmpeg_vaapi;
 #[cfg(target_os = "macos")]
 pub mod hardware_encode;
 pub mod hybrid;
@@ -197,6 +199,12 @@ pub fn register() -> Availability {
             filmcraft_export::register_format_probe(filmcraft_export::Format::Hevc, nvenc::hevc_available);
             filmcraft_export::register_hdr_probe(filmcraft_export::Format::Hevc, nvenc::hevc_hdr_available);
         }
+        filmcraft_export::register_encoder(ffmpeg_vaapi::factory);
+        filmcraft_export::register_format_probe(filmcraft_export::Format::Hevc, ffmpeg_vaapi::hevc_available);
+        filmcraft_export::register_format_probe(filmcraft_export::Format::Av1, ffmpeg_vaapi::av1_available);
+        filmcraft_export::register_cqp_probe(filmcraft_export::Format::H264, ffmpeg_vaapi::h264_available);
+        filmcraft_export::register_cqp_probe(filmcraft_export::Format::Hevc, ffmpeg_vaapi::hevc_available);
+        filmcraft_export::register_cqp_probe(filmcraft_export::Format::Av1, ffmpeg_vaapi::av1_available);
         available
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]

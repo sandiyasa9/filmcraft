@@ -371,6 +371,12 @@ pub struct ExportSettings {
     /// byte-reproducible like the built-in encoder's (`determinism_tests`).
     #[serde(default)]
     pub hardware_encoding: HardwareEncoding,
+    /// Use the external `ffmpeg` CLI with Linux VA-API (`h264_vaapi` / `hevc_vaapi` / `av1_vaapi`).
+    #[serde(default)]
+    pub ffmpeg_vaapi: bool,
+    /// Optional DRM render node override for VA-API (default: `FILMCRAFT_VAAPI_DEVICE` or `/dev/dri/renderD128`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vaapi_device: Option<String>,
     /// Composite the exported frames on the GPU instead of the CPU reference renderer (Export ▸
     /// GPU rendering: Auto / Off, Off by default). Off = the CPU reference renderer exactly.
     #[serde(default)]
@@ -509,6 +515,8 @@ impl Default for ExportSettings {
             multipass: false,
             spatial_aq: false,
             hardware_encoding: HardwareEncoding::default(),
+            ffmpeg_vaapi: false,
+            vaapi_device: None,
             gpu_rendering: GpuRendering::Off,
             max_bitrate_kbps: None,
             adaptive_bitrate: None,
@@ -600,7 +608,7 @@ impl ExportSettings {
             }
         }
         if self.bitrate_mode == BitrateMode::Cqp {
-            if (self.format == Format::H264 && self.hardware_encoding == HardwareEncoding::Off) || !crate::cqp_available(self.format) {
+            if (self.format == Format::H264 && self.hardware_encoding == HardwareEncoding::Off && !self.ffmpeg_vaapi) || !crate::cqp_available(self.format) {
                 return Err(ExportError::Unsupported(format!(
                     "{} export does not support CQP (constant quantizer) without an active hardware encoder: choose CBR or VBR",
                     self.format.label()
