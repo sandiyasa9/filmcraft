@@ -423,7 +423,7 @@ ffprobe -v error -show_entries stream=codec_name,width,height,color_space,nb_fra
 # Verify fallback when render node is invalid
 FILMCRAFT_VAAPI_DEVICE=/dev/dri/renderD255 cargo run -p filmcraft-cli -- --demo export /tmp/b580_fallback.mp4 --format h264 --ffmpeg-vaapi --start 0 --end 1
 ```
-- [ ] Local B580 H.264 VA-API export verified (`encoder: "FFmpeg VA-API"`, playable output)
-- [ ] Local B580 HEVC VA-API export verified (`encoder: "FFmpeg VA-API"`, playable output)
-- [ ] Local B580 AV1 VA-API export verified (`encoder: "FFmpeg VA-API"`, playable output)
-- [ ] Local graceful fallback to software H.264 verified when device is unavailable
+- [x] Local B580 H.264 VA-API export verified (`encoder: "FFmpeg VA-API"`, playable output)
+- [x] Local B580 HEVC VA-API export verified (`encoder: "FFmpeg VA-API"`, playable output)
+- [x] Local B580 AV1 VA-API export verified (`encoder: "FFmpeg VA-API"`, playable output)
+- [x] Local graceful fallback to software H.264 verified when device is unavailable
